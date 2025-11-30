@@ -1,34 +1,103 @@
-import { useState } from 'react';
-import { Button, Select } from 'antd';
-import { riwayatLaporanUser } from '../data/laporan';
-import RiwayatLaporanGrid from '../components/RiwayatLaporanGrid';
-import FormLaporanModal from '../components/FormLaporanModal';
-import { MegaphoneIcon } from '@heroicons/react/24/outline';
+import { useState, useEffect } from "react";
+import { Button, Select } from "antd";
+import RiwayatLaporanGrid from "../components/RiwayatLaporanGrid";
+import FormLaporanModal from "../components/FormLaporanModal";
+import { MegaphoneIcon } from "@heroicons/react/24/outline";
+import axios from "axios";
+import toast from "react-hot-toast";
 
 export default function RiwayatLaporan() {
   const [openModal, setOpenModal] = useState(false);
-  const [filterStatus, setFilterStatus] = useState('All');
-  const [dataRiwayat, setDataRiwayat] = useState(riwayatLaporanUser); // ← ganti nama state
+  const [filterStatus, setFilterStatus] = useState("All");
+  const [dataRiwayat, setDataRiwayat] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  const userId = localStorage.getItem("userId"); // ambil userId dari localStorage
+  console.log(userId);
+
+  // ======================
+  // FETCH DATA RIWAYAT
+  // ======================
+  const fetchRiwayat = async () => {
+    const userId = localStorage.getItem("userId");
+    if (!userId) return;
+
+    setLoading(true);
+    try {
+      const res = await axios.get(
+        `http://localhost:5000/api/laporan/user/${userId}`
+      );
+      if (res.data.success) {
+        const mapped = res.data.data.map((l) => ({
+          id: l.id,
+          judul: l.title,
+          isi: l.description,
+          alamat: l.lokasi || "-",
+          image: l.images?.[0] || "https://source.unsplash.com/800x600/?report",
+          tanggal: new Date(l.createdAt).toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+          }),
+          status: l.status,
+          komentar: l.tanggapan ? 1 : 0, // kalau ada tanggapan
+          nama: l.user?.name || "Anonim",
+          raw: l,
+        }));
+        setDataRiwayat(mapped);
+      }
+    } catch (err) {
+      console.log(err);
+      toast.error("Gagal mengambil riwayat laporan!");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRiwayat();
+  }, [userId]);
+
+  // ======================
+  // Filter status
+  // ======================
   const filteredData = dataRiwayat.filter((item) => {
-    if (filterStatus === 'All') return true;
+    if (filterStatus === "All") return true;
     return item.status === filterStatus;
   });
 
-  const handleSubmit = (values) => {
-    const newData = {
-      id: Date.now(),
-      judul: values.judul,
-      isi: values.isi,
-      alamat: values.lokasi,
-      image: values.gambar || 'https://source.unsplash.com/800x600/?report',
-      tanggal: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }),
-      status: 'Pending',
-      komentar: 0,
-      nama: 'Syaidina', // ganti nama user supaya tidak anonim
-    };
-    setDataRiwayat([newData, ...dataRiwayat]);
-    setOpenModal(false);
+  // ======================
+  // Handle submit laporan baru
+  // ======================
+  const handleSubmit = async (values) => {
+    const formData = new FormData();
+    formData.append("title", values.judul);
+    formData.append("description", values.isi);
+    formData.append("userId", userId);
+    formData.append("alamat", values.lokasi || "");
+    if (values.gambar) {
+      values.gambar.forEach((file) =>
+        formData.append("images", file.originFileObj)
+      );
+    }
+
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/laporan",
+        formData,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        }
+      );
+      if (res.data.success) {
+        toast.success("Laporan berhasil dibuat!");
+        fetchRiwayat(); // refresh data setelah submit
+        setOpenModal(false);
+      }
+    } catch (err) {
+      console.log(err);
+      toast.error("Gagal membuat laporan");
+    }
   };
 
   return (
@@ -41,10 +110,13 @@ export default function RiwayatLaporan() {
             value={filterStatus}
             onChange={setFilterStatus}
             options={[
-              { label: 'Semua', value: 'All' },
-              { label: 'Pending', value: 'Pending' },
-              { label: 'Belum direspons', value: 'Belum direspons' },
-              { label: 'Sudah diberikan tanggapan', value: 'Sudah diberikan tanggapan' },
+              { label: "Semua", value: "All" },
+              { label: "Pending", value: "Pending" },
+              { label: "Belum direspons", value: "Belum direspons" },
+              {
+                label: "Sudah diberikan tanggapan",
+                value: "Sudah diberikan tanggapan",
+              },
             ]}
           />
 
@@ -58,7 +130,7 @@ export default function RiwayatLaporan() {
         </div>
       </div>
 
-      <RiwayatLaporanGrid laporan={filteredData} />
+      <RiwayatLaporanGrid laporan={filteredData} loading={loading} />
 
       <FormLaporanModal
         open={openModal}

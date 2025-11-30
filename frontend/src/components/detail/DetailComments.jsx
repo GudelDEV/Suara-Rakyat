@@ -1,12 +1,9 @@
-import { Card, List } from 'antd';
-import CustomComment from './CustomComment';
+import { Card, List } from "antd";
+import CustomComment from "./CustomComment";
 
 export default function DetailComments({ comments }) {
   return (
-    <Card
-      title="Komentar Warga"
-      className="shadow-sm rounded-xl mt-8"
-    >
+    <Card title="Komentar Warga Kuningan" className="shadow-sm rounded-xl mt-8">
       <List
         dataSource={comments}
         renderItem={(komen) => (

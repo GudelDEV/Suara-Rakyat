@@ -1,22 +1,40 @@
 /* eslint-disable no-unused-vars */
-import { useState } from 'react';
-import { Form, Input, Button, message } from 'antd';
-import { LockOutlined, UserOutlined, MailOutlined, HomeOutlined } from '@ant-design/icons';
-import { Link, useNavigate } from 'react-router-dom';
-import logo from '../assets/Logo-Suara-Rakyat.png'; // pastikan logo ada
-
+import { useState } from "react";
+import { Form, Input, Button, message } from "antd";
+import {
+  LockOutlined,
+  UserOutlined,
+  MailOutlined,
+  HomeOutlined,
+} from "@ant-design/icons";
+import { Link, useNavigate } from "react-router-dom";
+import logo from "../assets/Logo-Suara-Rakyat.png"; // pastikan logo ada
+import toast from "react-hot-toast";
+import axios from "axios";
 export default function Register() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleRegister = (values) => {
+  const handleRegister = async (values) => {
     setLoading(true);
-    // Dummy register simulation
-    setTimeout(() => {
+    try {
+      const res = await axios.post("http://localhost:5000/api/register", {
+        name: values.name,
+        email: values.email,
+        username: values.username,
+        password: values.password,
+        alamat: values.alamat,
+      });
+
       setLoading(false);
-      message.success('Register berhasil! Silahkan login.');
-      navigate('/login'); // redirect ke Login
-    }, 1000);
+      if (res.data.success) {
+        toast.success(res.data.message);
+        navigate("/login");
+      }
+    } catch (err) {
+      setLoading(false);
+      toast.error(err.response?.data?.message || "Terjadi kesalahan server");
+    }
   };
 
   return (
@@ -31,8 +49,12 @@ export default function Register() {
           />
         </div>
 
-        <h2 className="text-3xl font-bold text-center mb-4 text-gray-800">Daftar Akun</h2>
-        <p className="text-center text-gray-500 mb-6">Isi data berikut untuk membuat akun warga.</p>
+        <h2 className="text-3xl font-bold text-center mb-4 text-gray-800">
+          Daftar Akun
+        </h2>
+        <p className="text-center text-gray-500 mb-6">
+          Isi data berikut untuk membuat akun warga.
+        </p>
 
         <Form
           name="register"
@@ -43,7 +65,7 @@ export default function Register() {
           <Form.Item
             label="Nama Lengkap"
             name="name"
-            rules={[{ required: true, message: 'Masukkan nama lengkap!' }]}
+            rules={[{ required: true, message: "Masukkan nama lengkap!" }]}
           >
             <Input
               prefix={<UserOutlined />}
@@ -56,8 +78,8 @@ export default function Register() {
             label="Email"
             name="email"
             rules={[
-              { required: true, message: 'Masukkan email!' },
-              { type: 'email', message: 'Format email tidak valid!' },
+              { required: true, message: "Masukkan email!" },
+              { type: "email", message: "Format email tidak valid!" },
             ]}
           >
             <Input
@@ -70,7 +92,7 @@ export default function Register() {
           <Form.Item
             label="Username"
             name="username"
-            rules={[{ required: true, message: 'Masukkan username!' }]}
+            rules={[{ required: true, message: "Masukkan username!" }]}
           >
             <Input
               prefix={<UserOutlined />}
@@ -82,7 +104,7 @@ export default function Register() {
           <Form.Item
             label="Password"
             name="password"
-            rules={[{ required: true, message: 'Masukkan password!' }]}
+            rules={[{ required: true, message: "Masukkan password!" }]}
           >
             <Input.Password
               prefix={<LockOutlined />}
@@ -94,15 +116,15 @@ export default function Register() {
           <Form.Item
             label="Konfirmasi Password"
             name="confirmPassword"
-            dependencies={['password']}
+            dependencies={["password"]}
             rules={[
-              { required: true, message: 'Konfirmasi password!' },
+              { required: true, message: "Konfirmasi password!" },
               ({ getFieldValue }) => ({
                 validator(_, value) {
-                  if (!value || getFieldValue('password') === value) {
+                  if (!value || getFieldValue("password") === value) {
                     return Promise.resolve();
                   }
-                  return Promise.reject(new Error('Password tidak sama!'));
+                  return Promise.reject(new Error("Password tidak sama!"));
                 },
               }),
             ]}
@@ -117,7 +139,7 @@ export default function Register() {
           <Form.Item
             label="Alamat Lengkap"
             name="alamat"
-            rules={[{ required: true, message: 'Masukkan alamat lengkap!' }]}
+            rules={[{ required: true, message: "Masukkan alamat lengkap!" }]}
           >
             <Input.TextArea
               prefix={<HomeOutlined />}
@@ -139,7 +161,7 @@ export default function Register() {
           </Form.Item>
 
           <p className="text-sm text-center text-gray-600 mt-4">
-            Sudah punya akun?{' '}
+            Sudah punya akun?{" "}
             <Link
               to="/login"
               className="text-teal-600 hover:underline font-medium"

@@ -1,14 +1,19 @@
-import { Card, Avatar, Tag, Button } from 'antd';
-import { ChatBubbleLeftRightIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { Card, Avatar, Tag, Button } from "antd";
+import {
+  ChatBubbleLeftRightIcon,
+  UserCircleIcon,
+} from "@heroicons/react/24/outline";
 
 const statusColors = {
-  Pending: 'orange',
-  'Belum direspons': 'red',
-  'Sudah diberikan tanggapan': 'blue',
+  Pending: "orange",
+  "Sudah direspons": "green",
+  "Belum direspons": "red",
+  Diupdate: "blue",
 };
 
 export default function CardRiwayatLaporan({ item }) {
-  const badgeColor = statusColors[item.status] || 'gray';
+  const badgeColor = statusColors[item.status] || "gray";
+  console.log(item);
 
   return (
     <Card
@@ -18,7 +23,7 @@ export default function CardRiwayatLaporan({ item }) {
       {/* IMAGE */}
       <div className="h-32 w-full overflow-hidden">
         <img
-          src={item.image}
+          src={`http://localhost:5000/imageBook/${item.image}`}
           alt={item.judul}
           className="w-full h-full object-cover transform hover:scale-105 transition duration-500"
         />
@@ -33,7 +38,9 @@ export default function CardRiwayatLaporan({ item }) {
             icon={<UserCircleIcon className="w-7 h-7 text-gray-600" />}
           />
           <div>
-            <p className="font-semibold text-gray-900 text-sm leading-tight">{item.nama}</p>
+            <p className="font-semibold text-gray-900 text-sm leading-tight">
+              {item.nama}
+            </p>
             <p className="text-xs text-gray-500">{item.tanggal}</p>
           </div>
 
@@ -48,8 +55,12 @@ export default function CardRiwayatLaporan({ item }) {
           )}
         </div>
 
-        <h2 className="text-gray-900 font-bold text-sm line-clamp-2">{item.judul}</h2>
-        <p className="text-gray-500 text-xs mt-1 line-clamp-1 italic">📍 {item.alamat}</p>
+        <h2 className="text-gray-900 font-bold text-sm line-clamp-2">
+          {item.judul}
+        </h2>
+        <p className="text-gray-500 text-xs mt-1 line-clamp-1 italic">
+          📍 {item.alamat}
+        </p>
         <p className="text-gray-700 text-sm mt-1 line-clamp-2">{item.isi}</p>
 
         <div className="flex justify-between items-center mt-3">
@@ -59,11 +70,8 @@ export default function CardRiwayatLaporan({ item }) {
           </div>
 
           {/* Tombol lihat tanggapan jika status sudah direspons */}
-          {item.status === 'Sudah diberikan tanggapan' && (
-            <Button
-              size="small"
-              type="primary"
-            >
+          {item.status === "Sudah diberikan tanggapan" && (
+            <Button size="small" type="primary">
               Lihat Tanggapan
             </Button>
           )}

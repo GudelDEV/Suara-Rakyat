@@ -1,31 +1,62 @@
-import { useState } from 'react';
-import { Form, Input, Button, message } from 'antd';
-import { MailOutlined, LockOutlined } from '@ant-design/icons';
-import { Link, useNavigate } from 'react-router-dom';
-import logo from '../assets/Logo-Suara-Rakyat.png'; // pastikan logo ada di folder assets
-
+import { useState, useContext } from "react";
+import { Form, Input, Button, message } from "antd";
+import { UserOutlined, LockOutlined } from "@ant-design/icons";
+import { Link, useNavigate } from "react-router-dom";
+import logo from "../assets/Logo-Suara-Rakyat.png";
+import axios from "axios";
+import toast from "react-hot-toast";
+import { AuthContext } from "../service/AuthContext.jsx";
 export default function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = (values) => {
+  const { login } = useContext(AuthContext);
+  const handleLogin = async (values) => {
     setLoading(true);
-    // Dummy login simulation
-    setTimeout(() => {
+    try {
+      const response = await axios.post("http://localhost:5000/api/login", {
+        username: values.username, // bisa username atau email
+        password: values.password,
+      });
+
       setLoading(false);
-      if (values.email === 'user@example.com' && values.password === '123456') {
-        message.success('Login berhasil!');
-        navigate('/'); // redirect ke Home
-      } else {
-        message.error('Email atau password salah!');
+
+      const { success, user, token } = response.data;
+
+      if (!success) {
+        toast.error("Login gagal!");
+        return;
       }
-    }, 1000);
+
+      // Simpan token & info user
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", user.name);
+      localStorage.setItem("userId", user.id);
+
+      // Redirect berdasarkan role
+      if (user.role === "ADMIN") {
+        toast.success("Login sebagai Admin berhasil!");
+        navigate("/admin/dashboard");
+      } else if (user.role === "USER") {
+        toast.success("Selamat datang, " + user.name + "!");
+        login({ name: user.name, id: user.id, token });
+        navigate("/");
+      } else {
+        toast.error("Role user tidak dikenal!");
+      }
+    } catch (error) {
+      setLoading(false);
+      if (error.response) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Terjadi kesalahan server!");
+      }
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center">
       <div className="w-full max-w-md bg-white p-10 rounded-2xl shadow-xl relative">
-        {/* Logo */}
         <div className="flex justify-center mb-6">
           <img
             src={logo}
@@ -34,8 +65,12 @@ export default function Login() {
           />
         </div>
 
-        <h2 className="text-3xl font-bold text-center mb-6 text-gray-800">Masuk Akun</h2>
-        <p className="text-center text-gray-500 mb-8">Masukkan email dan password untuk melanjutkan</p>
+        <h2 className="text-3xl font-bold text-center mb-6 text-gray-800">
+          Masuk Akun
+        </h2>
+        <p className="text-center text-gray-500 mb-8">
+          Masukkan username atau email dan password untuk melanjutkan
+        </p>
 
         <Form
           name="login"
@@ -44,16 +79,15 @@ export default function Login() {
           autoComplete="off"
         >
           <Form.Item
-            label="Email"
-            name="email"
+            label="Username / Email"
+            name="username"
             rules={[
-              { required: true, message: 'Masukkan email!' },
-              { type: 'email', message: 'Email tidak valid!' },
+              { required: true, message: "Masukkan username atau email!" },
             ]}
           >
             <Input
-              prefix={<MailOutlined />}
-              placeholder="Email"
+              prefix={<UserOutlined />}
+              placeholder="Username atau Email"
               className="rounded-lg"
             />
           </Form.Item>
@@ -61,7 +95,7 @@ export default function Login() {
           <Form.Item
             label="Password"
             name="password"
-            rules={[{ required: true, message: 'Masukkan password!' }]}
+            rules={[{ required: true, message: "Masukkan password!" }]}
           >
             <Input.Password
               prefix={<LockOutlined />}
@@ -82,7 +116,7 @@ export default function Login() {
           </Form.Item>
 
           <p className="text-sm text-center mt-4 text-gray-600">
-            Belum punya akun?{' '}
+            Belum punya akun?{" "}
             <Link
               to="/register"
               className="text-teal-600 hover:underline font-medium"

@@ -1,60 +1,125 @@
-import { Modal, Tag, Image, Row, Col } from 'antd';
+import { Modal, Tag, Image, Row, Col, Divider } from "antd";
+import dayjs from "dayjs";
+import "dayjs/locale/id";
+dayjs.locale("id");
 
 export default function DetailLaporanModal({ visible, laporan, onClose }) {
   if (!laporan) return null;
 
-  // Pastikan gambar dalam array
-  const images = Array.isArray(laporan.gambar) ? laporan.gambar : laporan.gambar ? [laporan.gambar] : [];
+  const BASE_URL = "http://localhost:5000/imageBook/";
+  const formattedDate = dayjs(laporan.createdAt).format("DD MMMM YYYY, HH:mm");
+
+  const images = Array.isArray(laporan.images) ? laporan.images : [];
+  const files = Array.isArray(laporan.files) ? laporan.files : [];
 
   return (
     <Modal
-      visible={visible}
-      title={`Detail Laporan: ${laporan.judul}`}
+      open={visible}
+      title={
+        <div>
+          <strong>Detail Laporan:</strong> {laporan.title}
+        </div>
+      }
       footer={null}
       onCancel={onClose}
-      width={700}
+      width={800}
     >
+      {/* DATA PELAPOR */}
       <div className="mb-4">
+        <h3>
+          <strong>Data Pelapor</strong>
+        </h3>
         <p>
-          <strong>Pelapor:</strong> {laporan.pelapor}
+          <strong>Nama:</strong> {laporan.user?.name}
         </p>
         <p>
-          <strong>Tanggal:</strong> {laporan.tanggal}
+          <strong>Email:</strong> {laporan.user?.email}
         </p>
         <p>
-          <strong>Status:</strong>{' '}
-          <Tag
-            color={
-              laporan.status === 'Sudah Diberikan Tanggapan' ? 'green' : laporan.status === 'Pending' ? 'orange' : 'red'
-            }
-          >
-            {laporan.status}
-          </Tag>
+          <strong>Alamat:</strong> {laporan.user?.alamat}
+        </p>
+        <p>
+          <strong>Role:</strong> {laporan.user?.role}
         </p>
       </div>
 
+      <Divider />
+
+      {/* INFORMASI LAPORAN */}
       <div className="mb-4">
-        <p>
-          <strong>Isi Laporan:</strong>
-        </p>
-        <p>{laporan.isi}</p>
+        <h3>
+          <strong>Informasi Laporan</strong>
+        </h3>
+
+        <Row gutter={[12, 12]}>
+          <Col span={12}>
+            <p>
+              <strong>Kategori:</strong>{" "}
+              <Tag color="blue">{laporan.kategori}</Tag>
+            </p>
+          </Col>
+
+          <Col span={12}>
+            <p>
+              <strong>Status:</strong>{" "}
+              <Tag
+                color={
+                  laporan.status === "Sudah Diberikan Tanggapan"
+                    ? "green"
+                    : laporan.status === "Belum direspons"
+                    ? "red"
+                    : "orange"
+                }
+              >
+                {laporan.status}
+              </Tag>
+            </p>
+          </Col>
+
+          <Col span={12}>
+            <p>
+              <strong>Tanggal Dibuat:</strong> {formattedDate}
+            </p>
+          </Col>
+
+          <Col span={12}>
+            <p>
+              <strong>Lokasi:</strong> {laporan.lokasi}
+            </p>
+          </Col>
+        </Row>
       </div>
 
+      <Divider />
+
+      {/* DESKRIPSI */}
+      <div className="mb-4">
+        <h3>
+          <strong>Deskripsi Laporan</strong>
+        </h3>
+        <p>{laporan.description}</p>
+      </div>
+
+      <Divider />
+
+      {/* GAMBAR */}
       {images.length > 0 && (
         <div className="mb-4">
-          <p>
-            <strong>Gambar Lampiran:</strong>
-          </p>
-          <Row gutter={[8, 8]}>
-            {images.map((img, idx) => (
-              <Col
-                key={idx}
-                span={12}
-              >
+          <h3>
+            <strong>Gambar Lampiran</strong>
+          </h3>
+          <Row gutter={[12, 12]}>
+            {images.map((img, i) => (
+              <Col span={12} key={i}>
                 <Image
-                  src={img}
-                  alt={`Lampiran ${idx + 1}`}
-                  style={{ maxHeight: 200, objectFit: 'cover' }}
+                  src={BASE_URL + img}
+                  alt={`lampiran-${i}`}
+                  style={{
+                    width: "100%",
+                    height: 200,
+                    objectFit: "cover",
+                    borderRadius: 8,
+                  }}
                 />
               </Col>
             ))}
@@ -62,26 +127,19 @@ export default function DetailLaporanModal({ visible, laporan, onClose }) {
         </div>
       )}
 
-      {laporan.file && (
+      {/* FILE */}
+      {files.length > 0 && (
         <div className="mb-4">
-          <p>
-            <strong>File Lampiran:</strong>{' '}
-            <a
-              href={laporan.file}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {laporan.file.split('/').pop()}
-            </a>
-          </p>
-        </div>
-      )}
-
-      {laporan.catatan && (
-        <div>
-          <p>
-            <strong>Catatan Pelapor:</strong> {laporan.catatan}
-          </p>
+          <h3>
+            <strong>File Lampiran</strong>
+          </h3>
+          {files.map((file, i) => (
+            <p key={i}>
+              <a href={BASE_URL + file} target="_blank" rel="noreferrer">
+                📄 {file}
+              </a>
+            </p>
+          ))}
         </div>
       )}
     </Modal>

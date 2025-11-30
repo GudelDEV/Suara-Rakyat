@@ -1,103 +1,151 @@
-import { useState } from 'react';
-import { Table, Tag, Button, Input, Space, Card, Row, Col, Avatar } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
-import DetailLaporanModal from '../components/admin/DetailLaporanModal';
-import TanggapanModal from '../components/admin/TanggapanModal';
-
-// Dummy data dengan multiple images dari Unsplash
-const laporanDummy = [
-  {
-    id: 1,
-    pelapor: 'Budi Santoso',
-    judul: 'Jalan Rusak di Sukamaju',
-    isi: 'Jalan sudah rusak beberapa bulan dan berbahaya bagi pengendara motor.',
-    status: 'Pending',
-    tanggal: '2025-11-17',
-    gambar: ['https://source.unsplash.com/400x300/?road,crack', 'https://source.unsplash.com/400x300/?street,damage'],
-    file: '/path/to/file.pdf',
-    catatan: 'Tolong cepat ditangani',
-  },
-  {
-    id: 2,
-    pelapor: 'Siti Aminah',
-    judul: 'Lampu Jalan Mati',
-    isi: 'Lampu di jalan Kenanga mati sejak minggu lalu.',
-    status: 'Sudah Diberikan Tanggapan',
-    tanggal: '2025-11-16',
-    gambar: ['https://source.unsplash.com/400x300/?streetlight'],
-  },
-  {
-    id: 3,
-    pelapor: 'Agus Setiawan',
-    judul: 'Sampah Menumpuk di Pasar',
-    isi: 'Sampah belum diangkut di pasar Sukamaju.',
-    status: 'Belum Direspons',
-    tanggal: '2025-11-15',
-    gambar: ['https://source.unsplash.com/400x300/?trash'],
-  },
-];
+import { useState, useEffect } from "react";
+import { Table, Tag, Button, Input, Space, Card, Row, Col } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import DetailLaporanModal from "../components/admin/DetailLaporanModal";
+import TanggapanModal from "../components/admin/TanggapanModal";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import toast from "react-hot-toast";
 
 export default function LaporanMasuk() {
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState("");
+  const [laporan, setLaporan] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const [selectedLaporan, setSelectedLaporan] = useState(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [tanggapanModalVisible, setTanggapanModalVisible] = useState(false);
 
-  const handleDetail = (laporan) => {
-    setSelectedLaporan(laporan);
-    setDetailModalVisible(true);
+  // ========================
+  // FETCH DATA LAPORAN
+  // ========================
+  const fetchLaporan = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/laporan");
+
+      if (res.data.success) {
+        const mapped = res.data.data.map((l) => ({
+          id: l.id,
+          pelapor: l.user?.name || "Tidak diketahui",
+          judul: l.title,
+          kategori: l.kategori,
+          isi: l.description,
+          tanggal: new Date(l.createdAt).toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric",
+          }),
+          status: l.status, // <- langsung ambil dari DB
+          gambar: l.images || [],
+          file: l.files || [],
+          raw: l,
+        }));
+
+        setLaporan(mapped);
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error("Gagal mengambil laporan!");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleTanggapi = (laporan) => {
-    setSelectedLaporan(laporan);
-    setTanggapanModalVisible(true);
-  };
+  useEffect(() => {
+    fetchLaporan();
+  }, []);
 
-  const handleSubmitTanggapan = (values) => {
-    alert(`Tanggapan berhasil dikirim: ${values.tanggapan}`);
-    setTanggapanModalVisible(false);
-  };
+  // ========================
+  // FILTER SEARCH
+  // ========================
+  const filteredLaporan = laporan.filter((l) =>
+    l.pelapor.toLowerCase().includes(searchText.toLowerCase())
+  );
 
-  const filteredLaporan = laporanDummy.filter((l) => l.pelapor.toLowerCase().includes(searchText.toLowerCase()));
-
-  // Summary
+  // SUMMARY
   const totalLaporan = filteredLaporan.length;
-  const sudahDitanggapi = filteredLaporan.filter((l) => l.status === 'Sudah Diberikan Tanggapan').length;
+  const sudahDitanggapi = filteredLaporan.filter((l) =>
+    ["Sudah direspons", "Diupdate"].includes(l.status)
+  ).length;
   const belumDitanggapi = totalLaporan - sudahDitanggapi;
 
   const summaryCards = [
     {
-      title: 'Total Laporan Hari Ini',
+      title: "Total Laporan",
       value: totalLaporan,
-      color: 'bg-green-500',
+      color: "bg-green-500",
     },
     {
-      title: 'Sudah Ditanggapi',
+      title: "Sudah Ditanggapi",
       value: sudahDitanggapi,
-      color: 'bg-blue-500',
+      color: "bg-blue-500",
     },
     {
-      title: 'Belum Ditanggapi',
+      title: "Belum Ditanggapi",
       value: belumDitanggapi,
-      color: 'bg-red-500',
+      color: "bg-red-500",
     },
   ];
+
+  const handleSubmitTanggapan = async (data) => {
+    const adminId = localStorage.getItem("userId");
+    try {
+      const formData = new FormData();
+      formData.append("content", data.tanggapan);
+      formData.append("adminId", adminId);
+
+      // FILE BARU
+      data.images.forEach((file) => {
+        if (file.originFileObj) {
+          formData.append("images", file.originFileObj);
+        }
+      });
+
+      data.files.forEach((file) => {
+        if (file.originFileObj) {
+          formData.append("files", file.originFileObj);
+        }
+      });
+
+      let url = "";
+      let method = "";
+
+      if (data.isUpdate) {
+        url = `http://localhost:5000/api/tanggapan/update/${data.laporanId}`;
+        method = axios.put;
+      } else {
+        url = `http://localhost:5000/api/tanggapan`;
+        formData.append("laporanId", data.laporanId);
+        method = axios.post;
+      }
+
+      const res = await method(url, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      if (res.data.success) {
+        toast.success(
+          data.isUpdate
+            ? "Tanggapan berhasil diperbarui!"
+            : "Tanggapan berhasil disimpan!"
+        );
+        fetchLaporan();
+        setTanggapanModalVisible(false);
+      }
+    } catch (err) {
+      console.log(err);
+      toast.error("Terjadi kesalahan saat menyimpan tanggapan");
+    }
+  };
 
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Laporan Masuk</h1>
 
       {/* Summary cards */}
-      <Row
-        gutter={[16, 16]}
-        className="mb-6"
-      >
+      <Row gutter={[16, 16]} className="mb-6">
         {summaryCards.map((card) => (
-          <Col
-            xs={24}
-            sm={8}
-            key={card.title}
-          >
+          <Col xs={24} sm={8} key={card.title}>
             <Card
               bordered={false}
               hoverable
@@ -123,51 +171,97 @@ export default function LaporanMasuk() {
 
       {/* Table */}
       <Table
+        loading={loading}
         columns={[
           {
-            title: 'Pelapor',
-            dataIndex: 'pelapor',
-            key: 'pelapor',
+            title: "Pelapor",
+            dataIndex: "pelapor",
           },
           {
-            title: 'Judul',
-            dataIndex: 'judul',
-            key: 'judul',
+            title: "Judul",
+            dataIndex: "judul",
           },
           {
-            title: 'Tanggal',
-            dataIndex: 'tanggal',
-            key: 'tanggal',
+            title: "Tanggal",
+            dataIndex: "tanggal",
           },
           {
-            title: 'Status',
-            dataIndex: 'status',
-            key: 'status',
+            title: "kategori",
+            dataIndex: "kategori",
+          },
+          {
+            title: "Status",
+            dataIndex: "status",
             render: (status) => {
-              let color = status === 'Sudah Diberikan Tanggapan' ? 'green' : 'orange';
+              let color;
+              switch (status) {
+                case "Belum direspons":
+                  color = "orange";
+                  break;
+                case "Diupdate":
+                  color = "gold";
+                  break;
+                case "Selesai":
+                  color = "green";
+                  break;
+                default:
+                  color = "default";
+              }
               return <Tag color={color}>{status}</Tag>;
             },
           },
           {
-            title: 'Aksi',
-            key: 'aksi',
-            render: (_, record) => (
-              <Space>
-                <Button
-                  size="small"
-                  type="primary"
-                  onClick={() => handleDetail(record)}
-                >
-                  Detail
-                </Button>
-                <Button
-                  size="small"
-                  onClick={() => handleTanggapi(record)}
-                >
-                  {record.status === 'Sudah Diberikan Tanggapan' ? 'Edit' : 'Tanggapi'}
-                </Button>
-              </Space>
-            ),
+            title: "Aksi",
+            render: (_, record) => {
+              const isSudahDitanggapi = [
+                "Sudah direspons",
+                "Diupdate",
+              ].includes(record.status);
+
+              return (
+                <Space>
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => {
+                      setSelectedLaporan(record.raw);
+                      setDetailModalVisible(true);
+                    }}
+                  >
+                    Detail
+                  </Button>
+
+                  {isSudahDitanggapi ? (
+                    <>
+                      <Link to={`/detail-laporan/${record.id}`}>
+                        <Button size="small">Lihat Tanggapan</Button>
+                      </Link>
+
+                      <Button
+                        size="small"
+                        type="dashed"
+                        onClick={() => {
+                          setSelectedLaporan({ ...record.raw, isUpdate: true });
+                          setTanggapanModalVisible(true);
+                        }}
+                      >
+                        Update
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setSelectedLaporan({ ...record.raw, isUpdate: false });
+                        setTanggapanModalVisible(true);
+                      }}
+                    >
+                      Tanggapi
+                    </Button>
+                  )}
+                </Space>
+              );
+            },
           },
         ]}
         dataSource={filteredLaporan}
@@ -175,12 +269,14 @@ export default function LaporanMasuk() {
         pagination={{ pageSize: 5 }}
       />
 
+      {/* MODAL DETAIL */}
       <DetailLaporanModal
         visible={detailModalVisible}
         laporan={selectedLaporan}
         onClose={() => setDetailModalVisible(false)}
       />
 
+      {/* MODAL TANGGAPAN */}
       <TanggapanModal
         visible={tanggapanModalVisible}
         laporan={selectedLaporan}

@@ -1,23 +1,27 @@
-import { Card, Avatar, Tag } from 'antd';
-import { Link } from 'react-router-dom';
-import { ChatBubbleLeftRightIcon, UserCircleIcon } from '@heroicons/react/24/outline';
-import dayjs from 'dayjs';
+import { Card, Avatar, Tag } from "antd";
+import { Link } from "react-router-dom";
+import {
+  ChatBubbleLeftRightIcon,
+  UserCircleIcon,
+} from "@heroicons/react/24/outline";
+import dayjs from "dayjs";
 
 // Warna badge berdasarkan status
 const statusColors = {
-  Pending: 'orange',
-  'Sudah direspons': 'blue',
-  'Belum direspons': 'red',
+  Pending: "orange",
+  "Sudah direspons": "green",
+  "Belum direspons": "red",
+  Diupdate: "blue",
 };
 
 // Helper: cek apakah tanggal laporan kurang dari sebulan
 const isNew = (tanggal) => {
-  const reportDate = dayjs(tanggal, 'DD MMMM YYYY');
-  return dayjs().diff(reportDate, 'month') < 1;
+  const reportDate = dayjs(tanggal, "DD MMMM YYYY");
+  return dayjs().diff(reportDate, "month") < 1;
 };
 
 function CardLaporan({ item }) {
-  const badgeColor = statusColors[item.status] || 'gray'; // Warna status
+  const badgeColor = statusColors[item.status] || "gray"; // Warna status
   const showNewBadge = isNew(item.tanggal);
 
   return (
@@ -41,7 +45,7 @@ function CardLaporan({ item }) {
         )}
 
         {/* IMAGE */}
-        <div className="h-[140px] w-full overflow-hidden">
+        <div className="h-[150px] w-full overflow-hidden">
           <img
             src={item.image}
             alt={item.judul}
@@ -60,7 +64,9 @@ function CardLaporan({ item }) {
                 icon={<UserCircleIcon className="w-7 h-7 text-gray-600" />}
               />
               <div>
-                <p className="font-semibold text-gray-900 text-base leading-tight">{item.nama}</p>
+                <p className="font-semibold text-gray-900 text-base leading-tight">
+                  {item.nama}
+                </p>
                 <p className="text-xs text-gray-500">{item.tanggal}</p>
               </div>
             </div>
@@ -76,13 +82,19 @@ function CardLaporan({ item }) {
           </div>
 
           {/* TITLE */}
-          <h2 className="text-[16px] font-bold text-gray-900 mt-1 line-clamp-1 leading-tight">{item.judul}</h2>
+          <h2 className="text-[16px] font-bold text-gray-900 mt-1 line-clamp-1 leading-tight">
+            {item.judul}
+          </h2>
 
           {/* ALAMAT */}
-          <p className="text-gray-500 text-xs mt-1 line-clamp-1 italic">📍 {item.alamat}</p>
+          <p className="text-gray-500 text-xs mt-1 line-clamp-1 italic">
+            📍 {item.alamat}
+          </p>
 
           {/* ISI */}
-          <p className="text-gray-700 text-sm mt-2 line-clamp-2 leading-snug">{item.isi}</p>
+          <p className="text-gray-700 text-sm mt-2 line-clamp-2 leading-snug">
+            {item.isi}
+          </p>
 
           <div className="flex-grow"></div>
 
@@ -91,7 +103,7 @@ function CardLaporan({ item }) {
 
           <div className="py-3 flex justify-between items-center">
             <Link
-              to={`/laporan/${item.id}`}
+              to={`/detail-laporan/${item.id}`}
               className="text-teal-600 font-semibold text-sm hover:underline"
             >
               Baca Selengkapnya →
