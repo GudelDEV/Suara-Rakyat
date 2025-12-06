@@ -61,7 +61,7 @@ model TanggapanAdmin {
   adminId   Int
   laporan   Laporan  @relation("LaporanTanggapan", fields: [laporanId], references: [id])
   laporanId Int      @unique
-  content   String
+  content   String    @db.LongText 
   images    Json?
   files     Json?
   createdAt DateTime @default(now())
